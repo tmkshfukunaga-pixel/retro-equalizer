@@ -21,168 +21,61 @@
       --accent: #38bdf8;
       --border: rgba(255, 255, 255, 0.12);
     }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
       overflow: hidden;
     }
-
     #app {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: relative; width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
       background: radial-gradient(circle at 50% 35%, #121c2e 0%, #070a10 72%);
     }
-
-    canvas#eqCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      cursor: pointer;
-    }
-
+    canvas#eqCanvas { width: 100%; height: 100%; display: block; cursor: pointer; }
     .hud-top {
-      position: fixed;
-      top: 14px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      pointer-events: none;
-      opacity: 0.72;
-      transition: opacity 0.25s ease;
-      z-index: 10;
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; opacity: 0.85; z-index: 10;
     }
-
-    .hud-top.hidden {
-      opacity: 0;
-    }
-
+    .hud-top.hidden { opacity: 0; }
     .badge {
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(10, 15, 24, 0.72);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(8px);
+      font-size: 12px; letter-spacing: 0.08em; padding: 6px 10px;
+      border-radius: 999px; background: rgba(10, 15, 24, 0.78);
+      border: 1px solid var(--border); backdrop-filter: blur(8px);
     }
-
     .controls-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(3, 6, 12, 0.55);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 20;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
+      position: fixed; inset: 0; background: rgba(3, 6, 12, 0.55);
+      backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center;
+      z-index: 20; opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
     }
-
-    .controls-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
+    .controls-backdrop.open { opacity: 1; pointer-events: auto; }
     .controls-sheet {
-      width: min(820px, 100%);
-      max-height: 86vh;
-      overflow-y: auto;
-      background: var(--panel);
-      border-top-left-radius: 20px;
-      border-top-right-radius: 20px;
-      border: 1px solid var(--border);
-      padding: 18px 18px 24px;
-      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.65);
+      width: min(820px, 100%); max-height: 86vh; overflow-y: auto;
+      background: var(--panel); border-top-left-radius: 20px; border-top-right-radius: 20px;
+      border: 1px solid var(--border); padding: 18px 18px 24px;
     }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-      align-items: center;
-    }
-
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
     button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
-
-    button.active {
-      background: var(--accent);
-      color: #061018;
-      border-color: transparent;
-    }
-
-    .sliders {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .slider-box {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-
-    .slider-head {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-    }
-
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
+    button.active { background: var(--accent); color: #061018; border-color: transparent; }
+    .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .slider-box { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
   </style>
 </head>
 <body>
   <div id="app">
     <canvas id="eqCanvas"></canvas>
-
     <div class="hud-top" id="hudTop">
       <div class="badge" id="statusBadge">DEMO MODE · SLOW</div>
       <div class="badge" id="clockBadge">--:--</div>
     </div>
-
     <div class="controls-backdrop" id="controlsBackdrop">
       <div class="controls-sheet" id="controlsSheet">
         <div class="row">
@@ -194,7 +87,6 @@
           <button id="btnWakeLock">画面常時点灯</button>
           <button id="btnBorder">枠: OFF</button>
         </div>
-
         <div class="sliders">
           <div class="slider-box">
             <div class="slider-head"><span>感度</span><span id="sensVal">1.2x</span></div>
@@ -205,42 +97,32 @@
             <input type="range" id="brightSlider" min="0.3" max="1.2" step="0.05" value="1.0" />
           </div>
         </div>
-
         <div class="row">
           <span class="hint">バンド数:</span>
           <button class="band-btn" data-bands="7">7</button>
           <button class="band-btn active" data-bands="9">9</button>
           <button class="band-btn" data-bands="12">12</button>
           <button class="band-btn" data-bands="16">16</button>
-
           <button id="btnPalette">色: クラシック</button>
           <button id="btnCloseSheet">閉じる</button>
-        </div>
-
-        <div class="hint">
-          画面タップで操作パネル開閉。Chromeの「ホーム画面に追加 / インストール」から全画面アプリとして起動できます。
         </div>
       </div>
     </div>
   </div>
-
   <script>
     (function registerManifest() {
-      const manifest = {
-        name: "Retro Equalizer",
-        short_name: "Retro EQ",
-        start_url: "./",
-        scope: "./",
-        display: "standalone",
-        background_color: "#070a10",
-        theme_color: "#070a10",
-        icons: [
-          { src: "./icon.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-          { src: "./icon.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
-        ]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
-      document.getElementById("pwa-manifest").href = URL.createObjectURL(blob);
+      try {
+        const manifest = {
+          name: "Retro Equalizer", short_name: "Retro EQ", start_url: "./", scope: "./",
+          display: "standalone", background_color: "#070a10", theme_color: "#070a10",
+          icons: [
+            { src: "./icon.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+            { src: "./icon.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        document.getElementById("pwa-manifest").href = URL.createObjectURL(blob);
+      } catch (_) {}
     })();
 
     const canvas = document.getElementById("eqCanvas");
@@ -257,47 +139,31 @@
     ];
 
     const state = {
-      mode: "demo",
-      bands: 9,
-      sensitivity: 1.2,
-      brightness: 1.0,
-      paletteIndex: 0,
-      showBorder: false,
-      levels: new Array(16).fill(0),
-      peaks: new Array(16).fill(0),
-      peakHold: new Array(16).fill(0),
-      phase: 0,
-      reelAngle: 0
+      mode: "demo", bands: 9, sensitivity: 1.2, brightness: 1.0, paletteIndex: 0,
+      showBorder: false, levels: new Array(16).fill(0), peaks: new Array(16).fill(0),
+      peakHold: new Array(16).fill(0), phase: 0, reelAngle: 0
     };
 
-    const ATTACK_RATE = 0.08;
-    const DECAY_RATE = 0.028;
-    const PEAK_FALL_RATE = 0.012;
-    const PEAK_HOLD_FRAMES = 28;
+    const ATTACK_RATE = 0.08, DECAY_RATE = 0.028, PEAK_FALL_RATE = 0.012, PEAK_HOLD_FRAMES = 28;
 
-    const cassetteImg = new Image();
-    cassetteImg.src = "./cassette.png";
-
-    const charImgs = [1, 2, 3, 4].map((n) => {
+    function loadImg(src) {
       const img = new Image();
-      img.src = `./char${n}.png`;
+      img.onerror = () => {};
+      img.src = src;
       return img;
-    });
+    }
+    const cassetteImg = loadImg("./cassette.png");
+    const charImgs = [1, 2, 3, 4].map((n) => loadImg(`./char${n}.png`));
+    const fallbackIconImg = loadImg("./icon.png");
 
-    const fallbackIconImg = new Image();
-    fallbackIconImg.src = "./icon.png";
-
-    let audioCtx = null;
-    let analyser = null;
-    let freqData = null;
-    let sourceNode = null;
-    let audioEl = null;
-    let wakeLock = null;
+    let audioCtx = null, analyser = null, freqData = null, sourceNode = null, audioEl = null, wakeLock = null;
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
+      const w = Math.max(300, window.innerWidth);
+      const h = Math.max(300, window.innerHeight);
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener("resize", resize);
@@ -312,16 +178,14 @@
 
     function ensureAudioContext() {
       if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextClass();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
         analyser.smoothingTimeConstant = 0.9;
         freqData = new Uint8Array(analyser.frequencyBinCount);
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
     async function startMic() {
@@ -334,7 +198,7 @@
         state.mode = "mic";
         statusBadge.textContent = "MIC INPUT · SLOW";
         setActiveModeButton("btnMic");
-      } catch (e) {
+      } catch (_) {
         alert("マイクへのアクセスを許可できませんでした。デモモードを継続します。");
       }
     }
@@ -342,9 +206,7 @@
     function startFile(file) {
       if (!file) return;
       ensureAudioContext();
-      if (audioEl) {
-        audioEl.pause();
-      }
+      if (audioEl) audioEl.pause();
       audioEl = new Audio(URL.createObjectURL(file));
       audioEl.loop = true;
       if (sourceNode) sourceNode.disconnect();
@@ -367,15 +229,147 @@
       const targets = new Array(state.bands).fill(0);
       if (state.mode !== "demo" && analyser && freqData) {
         analyser.getByteFrequencyData(freqData);
-        const usableBins = Math.floor(freqData.length * 0.75);
+        const usableBins = Math.max(1, Math.floor(freqData.length * 0.75));
         for (let i = 0; i < state.bands; i++) {
           const start = Math.floor((i / state.bands) * usableBins);
           const end = Math.max(start + 1, Math.floor(((i + 1) / state.bands) * usableBins));
           let sum = 0;
           for (let j = start; j < end; j++) sum += freqData[j];
-          const avg = sum / (end - start) / 255;
-          targets[i] = Math.min(1, avg * state.sensitivity * 1.35);
+          targets[i] = Math.min(1, (sum / (end - start) / 255) * state.sensitivity * 1.35);
         }
       } else {
         state.phase += 0.014;
-        for (let i = 0; i < state.
+        for (let i = 0; i < state.bands; i++) {
+          const wave1 = 0.5 + 0.5 * Math.sin(state.phase * 1.15 + i * 0.55);
+          const wave2 = 0.5 + 0.5 * Math.cos(state.phase * 0.62 - i * 0.35);
+          const env = 0.25 + 0.65 * (wave1 * 0.65 + wave2 * 0.35);
+          targets[i] = Math.min(1, env * state.sensitivity * 0.78);
+        }
+      }
+      return targets;
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+      c.beginPath();
+      c.moveTo(x + rad, y);
+      c.arcTo(x + w, y, x + w, y + h, rad);
+      c.arcTo(x + w, y + h, x, y + h, rad);
+      c.arcTo(x, y + h, x, y, rad);
+      c.arcTo(x, y, x + w, y, rad);
+      c.closePath();
+    }
+
+    function drawImageContain(img, x, y, w, h) {
+      if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight || w <= 0 || h <= 0) return false;
+      const ratio = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * ratio;
+      const dh = img.naturalHeight * ratio;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+      return true;
+    }
+
+    function drawCassette(x, y, w, h) {
+      if (w <= 10 || h <= 10) return;
+      if (drawImageContain(cassetteImg, x, y, w, h)) return;
+      ctx.save();
+      ctx.fillStyle = "#162033";
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 2;
+      roundRect(ctx, x, y, w, h, 14);
+      ctx.fill(); ctx.stroke();
+      const pad = Math.min(w, h) * 0.12;
+      ctx.fillStyle = "#f8fafc";
+      roundRect(ctx, x + pad, y + pad, Math.max(10, w - pad * 2), Math.max(10, h * 0.56), 8);
+      ctx.fill();
+      const reelY = y + h * 0.42, reelR = Math.max(4, Math.min(w, h) * 0.13);
+      [x + w * 0.32, x + w * 0.68].forEach((rx) => {
+        ctx.beginPath(); ctx.arc(rx, reelY, reelR, 0, Math.PI * 2);
+        ctx.fillStyle = "#0f172a"; ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawCharacters(x, y, w, h, palette) {
+      if (w <= 10 || h <= 10) return;
+      const cols = 4, gap = 8;
+      const cardW = Math.max(12, (w - gap * (cols - 1)) / cols);
+      const accents = [palette.low, palette.mid, palette.high, palette.peak];
+      ctx.save();
+      for (let i = 0; i < cols; i++) {
+        const cx = x + i * (cardW + gap);
+        ctx.fillStyle = "rgba(18, 28, 46, 0.92)";
+        ctx.strokeStyle = accents[i];
+        ctx.lineWidth = 2;
+        roundRect(ctx, cx, y, cardW, h, 10);
+        ctx.fill(); ctx.stroke();
+        const pad = Math.min(cardW, h) * 0.08;
+        const drawn = drawImageContain(charImgs[i], cx + pad, y + pad, cardW - pad * 2, h - pad * 2)
+          || drawImageContain(fallbackIconImg, cx + pad, y + pad, cardW - pad * 2, h - pad * 2);
+        if (!drawn) {
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = `700 ${Math.max(10, Math.floor(h * 0.18))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(`CH-${i + 1}`, cx + cardW / 2, y + h * 0.6);
+        }
+      }
+      ctx.restore();
+    }
+
+    function draw() {
+      try {
+        const w = Math.max(300, window.innerWidth);
+        const h = Math.max(300, window.innerHeight);
+        const palette = palettes[state.paletteIndex] || palettes[0];
+        const targets = sampleTargets();
+        state.reelAngle += 0.025;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const padX = Math.max(16, w * 0.05);
+        const topY = Math.max(54, h * 0.09);
+        const bottomPad = Math.max(20, h * 0.04);
+        const isLandscape = w >= h * 1.15;
+        const deckH = Math.min(180, Math.max(96, h * 0.21));
+
+        let eqX = padX, eqY = topY, eqW = Math.max(120, w - padX * 2), eqH = Math.max(120, h - topY - bottomPad);
+
+        ctx.save();
+        ctx.globalAlpha = state.brightness;
+
+        if (isLandscape) {
+          const leftW = Math.min(340, Math.max(210, w * 0.26));
+          drawCassette(padX, topY, leftW, deckH * 0.85);
+          drawCharacters(padX, topY + deckH * 0.85 + 12, leftW, Math.max(92, h - topY - bottomPad - deckH * 0.85 - 12), palette);
+          eqX = padX + leftW + 16;
+          eqW = Math.max(120, w - eqX - padX);
+        } else {
+          const halfW = Math.max(90, (w - padX * 2 - 12) * 0.42);
+          drawCassette(padX, topY, halfW, deckH);
+          drawCharacters(padX + halfW + 12, topY, Math.max(90, w - padX * 2 - halfW - 12), deckH, palette);
+          eqY = topY + deckH + 14;
+          eqH = Math.max(120, h - eqY - bottomPad);
+        }
+
+        ctx.fillStyle = "rgba(10, 16, 28, 0.85)";
+        ctx.strokeStyle = state.showBorder ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.08)";
+        ctx.lineWidth = state.showBorder ? 3 : 1;
+        roundRect(ctx, eqX - 8, eqY - 8, eqW + 16, eqH + 16, 18);
+        ctx.fill(); ctx.stroke();
+
+        const rows = 14;
+        const gapX = Math.max(5, eqW * 0.014);
+        const barW = Math.max(4, (eqW - gapX * (state.bands - 1)) / state.bands);
+        const gapY = Math.max(3, eqH * 0.012);
+        const segH = Math.max(4, (eqH - gapY * (rows - 1)) / rows);
+
+        for (let i = 0; i < state.bands; i++) {
+          const target = targets[i] || 0;
+          const current = state.levels[i] || 0;
+          state.levels[i] = current + (target - current) * (target > current ? ATTACK_RATE : DECAY_RATE);
+          if (state.levels[i] >= state.peaks[i]) {
+            state.peaks[i] = state.levels[i]; state.peakHold[i] = PEAK_HOLD_FRAMES;
+          } else if (state.peakHold[i] > 0) {
+            state.peakHold[i]--;
+          } else {
+            state.peaks[i] = Math.max(0, state.peaks[i] - PEAK_FALL_RATE);
