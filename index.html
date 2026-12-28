@@ -266,7 +266,8 @@
       levels: new Array(16).fill(0),
       peaks: new Array(16).fill(0),
       peakHold: new Array(16).fill(0),
-      phase: 0
+      phase: 0,
+      reelAngle: 0
     };
 
     // ゆったりとした追従・減衰・ピークホールド係数
@@ -274,6 +275,16 @@
     const DECAY_RATE = 0.028;
     const PEAK_FALL_RATE = 0.012;
     const PEAK_HOLD_FRAMES = 28;
+
+    // 任意の外付け画像（リポジトリに配置されていれば自動表示）
+    const cassetteImg = new Image();
+    cassetteImg.src = "./cassette.png";
+
+    const charImg = new Image();
+    charImg.src = "./characters.png";
+
+    const fallbackIconImg = new Image();
+    fallbackIconImg.src = "./icon.png";
 
     let audioCtx = null;
     let analyser = null;
@@ -365,7 +376,6 @@
           targets[i] = Math.min(1, avg * state.sensitivity * 1.35);
         }
       } else {
-        // ゆったりとしたデモモード波形
         state.phase += 0.014;
         for (let i = 0; i < state.bands; i++) {
           const wave1 = 0.5 + 0.5 * Math.sin(state.phase * 1.15 + i * 0.55);
@@ -377,33 +387,152 @@
       return targets;
     }
 
+    function drawCassette(x, y, w, h) {
+      if (cassetteImg.complete && cassetteImg.naturalWidth > 0) {
+        ctx.drawImage(cassetteImg, x, y, w, h);
+        return;
+      }
+
+      // フォールバック：レトロなカセットテープ描画
+      ctx.save();
+      ctx.fillStyle = "#162033";
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 2;
+      roundRect(ctx, x, y, w, h, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      const labelPad = Math.min(w, h) * 0.12;
+      ctx.fillStyle = "#f8fafc";
+      roundRect(ctx, x + labelPad, y + labelPad, w - labelPad * 2, h * 0.56, 8);
+      ctx.fill();
+
+      const reelY = y + h * 0.42;
+      const reelR = Math.min(w, h) * 0.13;
+      const leftX = x + w * 0.32;
+      const rightX = x + w * 0.68;
+
+      [leftX, rightX].forEach((rx) => {
+        ctx.beginPath();
+        ctx.arc(rx, reelY, reelR, 0, Math.PI * 2);
+        ctx.fillStyle = "#0f172a";
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(rx, reelY);
+        ctx.rotate(state.reelAngle);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 2.5;
+        for (let t = 0; t < 3; t++) {
+          const ang = (t * Math.PI) / 3;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * -reelR * 0.75, Math.sin(ang) * -reelR * 0.75);
+          ctx.lineTo(Math.cos(ang) * reelR * 0.75, Math.sin(ang) * reelR * 0.75);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(x + w * 0.22, y + h * 0.76, w * 0.56, h * 0.14);
+      ctx.restore();
+    }
+
+    function drawCharacters(x, y, w, h, palette) {
+      if (charImg.complete && charImg.naturalWidth > 0) {
+        ctx.drawImage(charImg, x, y, w, h);
+        return;
+      }
+
+      // フォールバック：4枠のキャラクターカード描画
+      const cols = 4;
+      const gap = 8;
+      const cardW = (w - gap * (cols - 1)) / cols;
+      const accents = [palette.low, palette.mid, palette.high, palette.peak];
+
+      ctx.save();
+      for (let i = 0; i < cols; i++) {
+        const cx = x + i * (cardW + gap);
+        ctx.fillStyle = "rgba(18, 28, 46, 0.92)";
+        ctx.strokeStyle = accents[i];
+        ctx.lineWidth = 2;
+        roundRect(ctx, cx, y, cardW, h, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        if (fallbackIconImg.complete && fallbackIconImg.naturalWidth > 0) {
+          const pad = Math.min(cardW, h) * 0.14;
+          ctx.drawImage(fallbackIconImg, cx + pad, y + pad, cardW - pad * 2, h - pad * 2);
+        } else {
+          const bounce = Math.sin(state.phase * 2 + i) * 3;
+          ctx.fillStyle = accents[i];
+          ctx.beginPath();
+          ctx.arc(cx + cardW / 2, y + h * 0.42 + bounce, Math.min(cardW, h) * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = `700 ${Math.max(10, Math.floor(h * 0.16))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(`CH-${i + 1}`, cx + cardW / 2, y + h * 0.84);
+        }
+      }
+      ctx.restore();
+    }
+
     function draw() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const palette = palettes[state.paletteIndex];
       const targets = sampleTargets();
+      state.reelAngle += 0.025;
 
       ctx.clearRect(0, 0, w, h);
 
-      const padX = Math.max(20, w * 0.06);
-      const padY = Math.max(64, h * 0.14);
-      const eqW = w - padX * 2;
-      const eqH = h - padY * 2;
+      const padX = Math.max(18, w * 0.05);
+      const topY = Math.max(54, h * 0.09);
+      const bottomPad = Math.max(20, h * 0.04);
 
-      // パネル背景
+      const isLandscape = w >= h * 1.15;
+      const deckH = Math.min(180, Math.max(96, h * 0.21));
+
+      let eqX = padX;
+      let eqY = topY;
+      let eqW = w - padX * 2;
+      let eqH = h - topY - bottomPad;
+
       ctx.save();
       ctx.globalAlpha = state.brightness;
+
+      if (isLandscape) {
+        const leftW = Math.min(340, Math.max(210, w * 0.26));
+        const gap = 16;
+        drawCassette(padX, topY, leftW, deckH * 0.85);
+        drawCharacters(padX, topY + deckH * 0.85 + 12, leftW, Math.max(92, h - topY - bottomPad - deckH * 0.85 - 12), palette);
+
+        eqX = padX + leftW + gap;
+        eqW = w - eqX - padX;
+        eqH = h - topY - bottomPad;
+      } else {
+        const halfW = (w - padX * 2 - 12) * 0.42;
+        drawCassette(padX, topY, halfW, deckH);
+        drawCharacters(padX + halfW + 12, topY, w - padX * 2 - halfW - 12, deckH, palette);
+
+        eqY = topY + deckH + 14;
+        eqH = Math.max(140, h - eqY - bottomPad);
+      }
+
+      // イコライザーパネル背景
       ctx.fillStyle = "rgba(10, 16, 28, 0.85)";
       ctx.strokeStyle = state.showBorder ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.08)";
       ctx.lineWidth = state.showBorder ? 3 : 1;
-      roundRect(ctx, padX - 12, padY - 12, eqW + 24, eqH + 24, 20);
+      roundRect(ctx, eqX - 8, eqY - 8, eqW + 16, eqH + 16, 18);
       ctx.fill();
       ctx.stroke();
 
       const rows = 14;
-      const gapX = Math.max(6, eqW * 0.015);
+      const gapX = Math.max(5, eqW * 0.014);
       const barW = (eqW - gapX * (state.bands - 1)) / state.bands;
-      const gapY = Math.max(4, eqH * 0.012);
+      const gapY = Math.max(3, eqH * 0.012);
       const segH = (eqH - gapY * (rows - 1)) / rows;
 
       for (let i = 0; i < state.bands; i++) {
@@ -422,10 +551,10 @@
         }
 
         const activeRows = Math.round(state.levels[i] * rows);
-        const x = padX + i * (barW + gapX);
+        const x = eqX + i * (barW + gapX);
 
         for (let r = 0; r < rows; r++) {
-          const y = padY + eqH - (r + 1) * segH - r * gapY;
+          const y = eqY + eqH - (r + 1) * segH - r * gapY;
           const ratio = r / (rows - 1);
           let color = palette.low;
           if (ratio > 0.72) color = palette.high;
@@ -438,7 +567,7 @@
 
         const peakRow = Math.min(rows - 1, Math.floor(state.peaks[i] * rows));
         if (peakRow > 0) {
-          const py = padY + eqH - (peakRow + 1) * segH - peakRow * gapY;
+          const py = eqY + eqH - (peakRow + 1) * segH - peakRow * gapY;
           ctx.fillStyle = palette.peak;
           roundRect(ctx, x, py, barW, Math.max(3, segH * 0.45), 2);
           ctx.fill();
