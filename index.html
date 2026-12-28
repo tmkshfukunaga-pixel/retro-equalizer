@@ -3,89 +3,347 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#070a10" />
+  <meta name="theme-color" content="#0d131a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Retro Equalizer</title>
   <link rel="manifest" id="pwa-manifest" />
-  <link rel="icon" href="./icon.png" />
-  <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="icon" href="./char1.png" />
+  <link rel="apple-touch-icon" href="./char1.png" />
   <style>
     :root {
-      --bg: #070a10;
-      --panel: #0e1420;
-      --panel-2: #151e30;
-      --text: #e8eef8;
-      --muted: #8b9bb4;
-      --accent: #38bdf8;
-      --border: rgba(255, 255, 255, 0.12);
+      --bg: #121923;
+      --panel: #161f2c;
+      --panel-inner: #0e141d;
+      --border: #05080d;
+      --text: #eef3f8;
+      --muted: #8fa0b5;
+      --accent: #38e8df;
+      --yellow: #ffd24d;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--bg); color: var(--text);
+      background:
+        repeating-linear-gradient(
+          -35deg,
+          rgba(255,255,255,0.015) 0px,
+          rgba(255,255,255,0.015) 2px,
+          transparent 2px,
+          transparent 10px
+        ),
+        radial-gradient(circle at 50% 25%, #1d2838 0%, #0f151e 75%);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
       overflow: hidden;
     }
-    #app {
-      position: relative; width: 100vw; height: 100vh;
+
+    .app {
+      width: 100vw; height: 100vh;
+      display: flex; flex-direction: column;
+      padding: 12px 16px 16px;
+      gap: 10px;
+    }
+
+    /* ヘッダー */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 2px 4px;
+      flex-shrink: 0;
+    }
+    .title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: clamp(18px, 2.4vw, 24px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow:
+        -2px -2px 0 #000, 2px -2px 0 #000,
+        -2px  2px 0 #000, 2px  2px 0 #000,
+         0px  3px 0 #000;
+    }
+    .title .eq-text { color: var(--yellow); }
+    .title .note-l { color: #e2e8f0; font-size: 0.9em; }
+    .title .note-r { color: #5eead4; font-size: 0.9em; }
+    .mode-pill {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #0a1017;
+      border: 2px solid #05080d;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+      color: #d8f8f5;
+      cursor: pointer;
+    }
+    .mode-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #2dd4bf;
+      box-shadow: 0 0 8px #2dd4bf;
+    }
+
+    /* メインレイアウト */
+    .main {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(210px, 28%) 1fr;
+      gap: 16px;
+    }
+
+    /* 左パネル */
+    .left-panel {
+      background: var(--panel);
+      border: 3px solid var(--border);
+      border-radius: 26px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), 0 8px 20px rgba(0,0,0,0.45);
+      padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 0;
+    }
+
+    /* カセットボックス */
+    .cassette-box {
+      background: var(--panel-inner);
+      border: 3px solid var(--border);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: inset 0 2px 10px rgba(0,0,0,0.6);
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at 50% 35%, #121c2e 0%, #070a10 72%);
+      cursor: pointer;
     }
-    canvas#eqCanvas { width: 100%; height: 100%; display: block; cursor: pointer; }
-    .hud-top {
-      position: fixed; top: 14px; left: 16px; right: 16px;
+    .cassette-svg {
+      width: 100%; max-width: 240px; height: auto; display: block;
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .reel-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 4s linear infinite;
+    }
+
+    /* キャラ表示エリア */
+    .char-area {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      margin-bottom: 10px;
+    }
+    .char-frame {
+      width: min(100%, 205px);
+      aspect-ratio: 1 / 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .char-frame img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.12s ease-out;
+    }
+    .char-dots {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px;
+    }
+    .char-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: #232f40;
+      border: 2px solid #05080d;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .char-dot.active {
+      background: var(--yellow);
+      transform: scale(1.2);
+    }
+
+    /* 左下レベルメーター */
+    .meter-section {
+      display: flex; flex-direction: column; gap: 6px;
+      padding-top: 6px;
+    }
+    .meter-head {
       display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none; opacity: 0.85; z-index: 10;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
     }
-    .hud-top.hidden { opacity: 0; }
-    .badge {
-      font-size: 12px; letter-spacing: 0.08em; padding: 6px 10px;
-      border-radius: 999px; background: rgba(10, 15, 24, 0.78);
-      border: 1px solid var(--border); backdrop-filter: blur(8px);
+    .meter-head .band-label { color: var(--yellow); }
+    .lr-bar {
+      display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px;
+      background: #0a1017;
+      border: 2px solid #05080d;
+      border-radius: 6px;
+      padding: 3px;
     }
+    .lr-seg {
+      height: 5px; border-radius: 2px;
+      background: #1c2635;
+    }
+    .meter-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted);
+      padding-top: 2px;
+    }
+    .meter-foot span { cursor: pointer; }
+
+    /* 右パネル（イコライザー） */
+    .eq-panel {
+      background: var(--panel-inner);
+      border: 3px solid var(--border);
+      border-radius: 26px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), 0 8px 20px rgba(0,0,0,0.45);
+      padding: 14px;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      cursor: pointer;
+    }
+    canvas#eqCanvas {
+      width: 100%; height: 100%; display: block;
+    }
+
+    /* 設定シート */
     .controls-backdrop {
-      position: fixed; inset: 0; background: rgba(3, 6, 12, 0.55);
-      backdrop-filter: blur(6px); display: flex; align-items: flex-end; justify-content: center;
-      z-index: 20; opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+      position: fixed; inset: 0; background: rgba(3, 6, 12, 0.58);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: flex-end; justify-content: center;
+      z-index: 50; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     }
     .controls-backdrop.open { opacity: 1; pointer-events: auto; }
     .controls-sheet {
-      width: min(820px, 100%); max-height: 86vh; overflow-y: auto;
-      background: var(--panel); border-top-left-radius: 20px; border-top-right-radius: 20px;
-      border: 1px solid var(--border); padding: 18px 18px 24px;
+      width: min(760px, 100%); max-height: 85vh; overflow-y: auto;
+      background: var(--panel); border-top-left-radius: 22px; border-top-right-radius: 22px;
+      border: 2px solid var(--border); padding: 18px 18px 24px;
     }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
     button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 9px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+      background: #202c3d; color: var(--text); border: 2px solid #080c12;
+      border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    button.active { background: var(--accent); color: #061018; border-color: transparent; }
-    .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    .slider-box { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    button.active { background: var(--accent); color: #051116; }
+    .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .slider-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; }
     .slider-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     input[type="range"] { width: 100%; accent-color: var(--accent); }
-    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    /* 縦画面対応 */
+    @media (max-aspect-ratio: 11/10) {
+      .main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+      .left-panel {
+        flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px;
+      }
+      .cassette-box { flex: 1; max-width: 180px; padding: 8px; }
+      .char-area { margin: 0; gap: 6px; }
+      .char-frame { width: 100px; }
+      .meter-section { display: none; }
+    }
   </style>
 </head>
 <body>
-  <div id="app">
-    <canvas id="eqCanvas"></canvas>
-    <div class="hud-top" id="hudTop">
-      <div class="badge" id="statusBadge">DEMO MODE · SLOW</div>
-      <div class="badge" id="clockBadge">--:--</div>
+  <div class="app">
+    <header class="header">
+      <div class="title">
+        <span class="note-l">♪</span>
+        <span>RETRO</span>
+        <span class="eq-text">EQUALIZER</span>
+        <span class="note-r">♫</span>
+      </div>
+      <div class="mode-pill" id="modePill" title="タップで設定を開く">
+        <span class="mode-dot" id="modeDot"></span>
+        <span id="statusText">DEMO</span>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside class="left-panel">
+        <!-- カセットテープ SVG -->
+        <div class="cassette-box" id="cassetteBox" title="タップで設定を開く">
+          <svg class="cassette-svg" viewBox="0 0 260 164" xmlns="http://www.w3.org/2000/svg">
+            <rect x="4" y="4" width="252" height="156" rx="14" fill="#2c3a4f" stroke="#080d14" stroke-width="6"/>
+            <rect x="20" y="18" width="220" height="96" rx="8" fill="#f4efe1" stroke="#080d14" stroke-width="4"/>
+            <rect x="22" y="20" width="216" height="24" fill="#facc15"/>
+            <rect x="22" y="44" width="216" height="14" fill="#38bdf8"/>
+            <text x="130" y="38" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="14" fill="#0f172a" letter-spacing="2">RETRO EQ</text>
+            <!-- 窓 -->
+            <rect x="52" y="66" width="156" height="40" rx="12" fill="#0f172a" stroke="#080d14" stroke-width="3"/>
+            <!-- 左リール -->
+            <g class="reel-spin">
+              <circle cx="88" cy="86" r="15" fill="#f8fafc" stroke="#080d14" stroke-width="3"/>
+              <circle cx="88" cy="86" r="7" fill="#0f172a"/>
+              <path d="M88 71 L88 79 M88 93 L88 101 M73 86 L81 86 M95 86 L103 86" stroke="#0f172a" stroke-width="2.5"/>
+            </g>
+            <!-- 右リール -->
+            <g class="reel-spin">
+              <circle cx="172" cy="86" r="15" fill="#f8fafc" stroke="#080d14" stroke-width="3"/>
+              <circle cx="172" cy="86" r="7" fill="#0f172a"/>
+              <path d="M172 71 L172 79 M172 93 L172 101 M157 86 L165 86 M179 86 L187 86" stroke="#0f172a" stroke-width="2.5"/>
+            </g>
+            <!-- 台形 -->
+            <polygon points="48,158 64,126 196,126 212,158" fill="#1b2432" stroke="#080d14" stroke-width="4"/>
+            <circle cx="84" cy="144" r="5" fill="#080d14"/>
+            <circle cx="176" cy="144" r="5" fill="#080d14"/>
+            <rect x="116" y="139" width="10" height="10" rx="2" fill="#080d14"/>
+            <rect x="134" y="139" width="10" height="10" rx="2" fill="#080d14"/>
+            <!-- ネジ -->
+            <circle cx="15" cy="15" r="4" fill="#94a3b8" stroke="#080d14" stroke-width="2"/>
+            <circle cx="245" cy="15" r="4" fill="#94a3b8" stroke="#080d14" stroke-width="2"/>
+            <circle cx="15" cy="149" r="4" fill="#94a3b8" stroke="#080d14" stroke-width="2"/>
+            <circle cx="245" cy="149" r="4" fill="#94a3b8" stroke="#080d14" stroke-width="2"/>
+          </svg>
+        </div>
+
+        <!-- キャラクター表示エリア -->
+        <div class="char-area">
+          <div class="char-frame" id="charFrame" title="タップでキャラ切替">
+            <img id="charImg" src="./char3.png" alt="character" />
+          </div>
+          <div class="char-dots" id="charDots">
+            <div class="char-dot" data-idx="0"></div>
+            <div class="char-dot" data-idx="1"></div>
+            <div class="char-dot active" data-idx="2"></div>
+            <div class="char-dot" data-idx="3"></div>
+          </div>
+        </div>
+
+        <!-- 左下 L / R メーター -->
+        <div class="meter-section">
+          <div class="meter-head">
+            <span>L</span>
+            <span class="band-label" id="bandLabel">9-BAND</span>
+            <span>R</span>
+          </div>
+          <div class="lr-bar" id="meterL"></div>
+          <div class="lr-bar" id="meterR"></div>
+          <div class="meter-foot">
+            <span id="wakeText">常時点灯: OFF</span>
+            <span id="paletteText">クラシック</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右パネル：イコライザー Canvas -->
+      <section class="eq-panel" id="eqPanel" title="タップで設定を開く">
+        <canvas id="eqCanvas"></canvas>
+      </section>
     </div>
+
+    <!-- 設定シート -->
     <div class="controls-backdrop" id="controlsBackdrop">
-      <div class="controls-sheet" id="controlsSheet">
+      <div class="controls-sheet">
         <div class="row">
           <button id="btnDemo" class="active">デモ</button>
           <button id="btnMic">マイク入力</button>
           <button id="btnFile">ファイル</button>
           <input type="file" id="audioFileInput" accept="audio/*" hidden />
           <button id="btnFullscreen">全画面</button>
-          <button id="btnWakeLock">画面常時点灯</button>
-          <button id="btnBorder">枠: OFF</button>
+          <button id="btnWakeLock">常時点灯</button>
         </div>
         <div class="sliders">
           <div class="slider-box">
@@ -109,72 +367,84 @@
       </div>
     </div>
   </div>
+
   <script>
     (function registerManifest() {
       try {
         const manifest = {
           name: "Retro Equalizer", short_name: "Retro EQ", start_url: "./", scope: "./",
-          display: "standalone", background_color: "#070a10", theme_color: "#070a10",
-          icons: [
-            { src: "./icon.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-            { src: "./icon.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
-          ]
+          display: "standalone", background_color: "#0d131a", theme_color: "#0d131a",
+          icons: [{ src: "./char1.png", sizes: "512x512", type: "image/png" }]
         };
         const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
         document.getElementById("pwa-manifest").href = URL.createObjectURL(blob);
       } catch (_) {}
     })();
 
+    const charFiles = ["./char1.png", "./char2.png", "./char3.png", "./char4.png"];
+    const charImg = document.getElementById("charImg");
+    const charDots = Array.from(document.querySelectorAll(".char-dot"));
+    let charIndex = 2; // 初期表示は char3.png（青い髪）
+
+    function setChar(idx) {
+      charIndex = (idx + charFiles.length) % charFiles.length;
+      charImg.src = charFiles[charIndex];
+      charDots.forEach((d, i) => d.classList.toggle("active", i === charIndex));
+    }
+    document.getElementById("charFrame").addEventListener("click", (e) => {
+      e.stopPropagation();
+      setChar(charIndex + 1);
+    });
+    charDots.forEach((dot) => {
+      dot.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setChar(parseInt(dot.dataset.idx, 10));
+      });
+    });
+
+    const meterL = document.getElementById("meterL");
+    const meterR = document.getElementById("meterR");
+    const segsL = [], segsR = [];
+    for (let i = 0; i < 16; i++) {
+      const sl = document.createElement("div"); sl.className = "lr-seg"; meterL.appendChild(sl); segsL.push(sl);
+      const sr = document.createElement("div"); sr.className = "lr-seg"; meterR.appendChild(sr); segsR.push(sr);
+    }
+
     const canvas = document.getElementById("eqCanvas");
     const ctx = canvas.getContext("2d");
-    const statusBadge = document.getElementById("statusBadge");
-    const clockBadge = document.getElementById("clockBadge");
-    const hudTop = document.getElementById("hudTop");
+    const statusText = document.getElementById("statusText");
+    const modeDot = document.getElementById("modeDot");
+    const bandLabel = document.getElementById("bandLabel");
+    const wakeText = document.getElementById("wakeText");
+    const paletteText = document.getElementById("paletteText");
     const backdrop = document.getElementById("controlsBackdrop");
 
     const palettes = [
-      { name: "クラシック", low: "#22d3ee", mid: "#facc15", high: "#fb7185", peak: "#fef08a" },
-      { name: "アンバー", low: "#f59e0b", mid: "#fb923c", high: "#ef4444", peak: "#fde68a" },
-      { name: "ネオン", low: "#34d399", mid: "#38bdf8", high: "#c084fc", peak: "#ffffff" }
+      { name: "クラシック", low: "#36e3db", lowTop: "#89fff7", mid: "#ffd84d", midTop: "#fff09e", high: "#ff8c42", highTop: "#ffc08a", peak: "#ffd24d" },
+      { name: "アンバー", low: "#f59e0b", lowTop: "#fcd34d", mid: "#fb923c", midTop: "#fdba74", high: "#ef4444", highTop: "#fca5a5", peak: "#fde68a" },
+      { name: "ネオン", low: "#34d399", lowTop: "#86efac", mid: "#38bdf8", midTop: "#bae6fd", high: "#c084fc", highTop: "#e9d5ff", peak: "#ffffff" }
     ];
 
     const state = {
       mode: "demo", bands: 9, sensitivity: 1.2, brightness: 1.0, paletteIndex: 0,
-      showBorder: false, levels: new Array(16).fill(0), peaks: new Array(16).fill(0),
-      peakHold: new Array(16).fill(0), phase: 0, reelAngle: 0
+      levels: new Array(16).fill(0), peaks: new Array(16).fill(0), peakHold: new Array(16).fill(0),
+      phase: 0
     };
 
-    const ATTACK_RATE = 0.08, DECAY_RATE = 0.028, PEAK_FALL_RATE = 0.012, PEAK_HOLD_FRAMES = 28;
-
-    function loadImg(src) {
-      const img = new Image();
-      img.onerror = () => {};
-      img.src = src;
-      return img;
-    }
-    const cassetteImg = loadImg("./cassette.png");
-    const charImgs = [1, 2, 3, 4].map((n) => loadImg(`./char${n}.png`));
-    const fallbackIconImg = loadImg("./icon.png");
-
+    const ATTACK_RATE = 0.09, DECAY_RATE = 0.032, PEAK_FALL_RATE = 0.011, PEAK_HOLD_FRAMES = 32;
     let audioCtx = null, analyser = null, freqData = null, sourceNode = null, audioEl = null, wakeLock = null;
 
     function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(300, window.innerWidth);
-      const h = Math.max(300, window.innerHeight);
+      const w = Math.max(100, rect.width - 28);
+      const h = Math.max(100, rect.height - 28);
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     window.addEventListener("resize", resize);
-    resize();
-
-    function updateClock() {
-      const now = new Date();
-      clockBadge.textContent = now.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-    }
-    updateClock();
-    setInterval(updateClock, 15000);
+    setTimeout(resize, 0);
 
     function ensureAudioContext() {
       if (!audioCtx) {
@@ -182,7 +452,7 @@
         audioCtx = new AC();
         analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.9;
+        analyser.smoothingTimeConstant = 0.88;
         freqData = new Uint8Array(analyser.frequencyBinCount);
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
@@ -196,7 +466,9 @@
         sourceNode = audioCtx.createMediaStreamSource(stream);
         sourceNode.connect(analyser);
         state.mode = "mic";
-        statusBadge.textContent = "MIC INPUT · SLOW";
+        statusText.textContent = "MIC";
+        modeDot.style.background = "#fb7185";
+        modeDot.style.boxShadow = "0 0 8px #fb7185";
         setActiveModeButton("btnMic");
       } catch (_) {
         alert("マイクへのアクセスを許可できませんでした。デモモードを継続します。");
@@ -215,7 +487,9 @@
       analyser.connect(audioCtx.destination);
       audioEl.play();
       state.mode = "file";
-      statusBadge.textContent = "FILE PLAY · SLOW";
+      statusText.textContent = "FILE";
+      modeDot.style.background = "#facc15";
+      modeDot.style.boxShadow = "0 0 8px #facc15";
       setActiveModeButton("btnFile");
     }
 
@@ -229,21 +503,21 @@
       const targets = new Array(state.bands).fill(0);
       if (state.mode !== "demo" && analyser && freqData) {
         analyser.getByteFrequencyData(freqData);
-        const usableBins = Math.max(1, Math.floor(freqData.length * 0.75));
+        const usableBins = Math.max(1, Math.floor(freqData.length * 0.72));
         for (let i = 0; i < state.bands; i++) {
           const start = Math.floor((i / state.bands) * usableBins);
           const end = Math.max(start + 1, Math.floor(((i + 1) / state.bands) * usableBins));
           let sum = 0;
           for (let j = start; j < end; j++) sum += freqData[j];
-          targets[i] = Math.min(1, (sum / (end - start) / 255) * state.sensitivity * 1.35);
+          targets[i] = Math.min(1, (sum / (end - start) / 255) * state.sensitivity * 1.4);
         }
       } else {
-        state.phase += 0.014;
+        state.phase += 0.018;
         for (let i = 0; i < state.bands; i++) {
-          const wave1 = 0.5 + 0.5 * Math.sin(state.phase * 1.15 + i * 0.55);
-          const wave2 = 0.5 + 0.5 * Math.cos(state.phase * 0.62 - i * 0.35);
-          const env = 0.25 + 0.65 * (wave1 * 0.65 + wave2 * 0.35);
-          targets[i] = Math.min(1, env * state.sensitivity * 0.78);
+          const w1 = 0.5 + 0.5 * Math.sin(state.phase * 1.2 + i * 0.58);
+          const w2 = 0.5 + 0.5 * Math.cos(state.phase * 0.65 - i * 0.42);
+          const env = 0.16 + 0.78 * (w1 * 0.65 + w2 * 0.35);
+          targets[i] = Math.min(1, env * state.sensitivity * 0.75);
         }
       }
       return targets;
@@ -260,151 +534,175 @@
       c.closePath();
     }
 
-    function drawImageContain(img, x, y, w, h) {
-      if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight || w <= 0 || h <= 0) return false;
-      const ratio = Math.min(w / img.naturalWidth, h / img.naturalHeight);
-      const dw = img.naturalWidth * ratio;
-      const dh = img.naturalHeight * ratio;
-      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-      return true;
-    }
-
-    function drawCassette(x, y, w, h) {
-      if (w <= 10 || h <= 10) return;
-      if (drawImageContain(cassetteImg, x, y, w, h)) return;
-      ctx.save();
-      ctx.fillStyle = "#162033";
-      ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.lineWidth = 2;
-      roundRect(ctx, x, y, w, h, 14);
-      ctx.fill(); ctx.stroke();
-      const pad = Math.min(w, h) * 0.12;
-      ctx.fillStyle = "#f8fafc";
-      roundRect(ctx, x + pad, y + pad, Math.max(10, w - pad * 2), Math.max(10, h * 0.56), 8);
-      ctx.fill();
-      const reelY = y + h * 0.42, reelR = Math.max(4, Math.min(w, h) * 0.13);
-      [x + w * 0.32, x + w * 0.68].forEach((rx) => {
-        ctx.beginPath(); ctx.arc(rx, reelY, reelR, 0, Math.PI * 2);
-        ctx.fillStyle = "#0f172a"; ctx.fill();
-      });
-      ctx.restore();
-    }
-
-    function drawCharacters(x, y, w, h, palette) {
-      if (w <= 10 || h <= 10) return;
-      const cols = 4, gap = 8;
-      const cardW = Math.max(12, (w - gap * (cols - 1)) / cols);
-      const accents = [palette.low, palette.mid, palette.high, palette.peak];
-      ctx.save();
-      for (let i = 0; i < cols; i++) {
-        const cx = x + i * (cardW + gap);
-        ctx.fillStyle = "rgba(18, 28, 46, 0.92)";
-        ctx.strokeStyle = accents[i];
-        ctx.lineWidth = 2;
-        roundRect(ctx, cx, y, cardW, h, 10);
-        ctx.fill(); ctx.stroke();
-        const pad = Math.min(cardW, h) * 0.08;
-        const drawn = drawImageContain(charImgs[i], cx + pad, y + pad, cardW - pad * 2, h - pad * 2)
-          || drawImageContain(fallbackIconImg, cx + pad, y + pad, cardW - pad * 2, h - pad * 2);
-        if (!drawn) {
-          ctx.fillStyle = "#e2e8f0";
-          ctx.font = `700 ${Math.max(10, Math.floor(h * 0.18))}px sans-serif`;
-          ctx.textAlign = "center";
-          ctx.fillText(`CH-${i + 1}`, cx + cardW / 2, y + h * 0.6);
-        }
-      }
-      ctx.restore();
-    }
-
     function draw() {
-      try {
-        const w = Math.max(300, window.innerWidth);
-        const h = Math.max(300, window.innerHeight);
-        const palette = palettes[state.paletteIndex] || palettes[0];
-        const targets = sampleTargets();
-        state.reelAngle += 0.025;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      if (w < 10 || h < 10) { requestAnimationFrame(draw); return; }
 
-        ctx.clearRect(0, 0, w, h);
+      const pal = palettes[state.paletteIndex] || palettes[0];
+      const targets = sampleTargets();
 
-        const padX = Math.max(16, w * 0.05);
-        const topY = Math.max(54, h * 0.09);
-        const bottomPad = Math.max(20, h * 0.04);
-        const isLandscape = w >= h * 1.15;
-        const deckH = Math.min(180, Math.max(96, h * 0.21));
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.globalAlpha = state.brightness;
 
-        let eqX = padX, eqY = topY, eqW = Math.max(120, w - padX * 2), eqH = Math.max(120, h - topY - bottomPad);
+      const rows = 12;
+      const gapX = Math.max(8, w * 0.022);
+      const gapY = Math.max(7, h * 0.018);
+      const colW = (w - gapX * (state.bands - 1)) / state.bands;
+      const rowH = (h - gapY * (rows - 1)) / rows;
+      const rad = Math.min(10, Math.min(colW, rowH) * 0.25);
 
-        ctx.save();
-        ctx.globalAlpha = state.brightness;
+      let sumL = 0, sumR = 0;
+      const half = Math.max(1, Math.floor(state.bands / 2));
 
-        if (isLandscape) {
-          const leftW = Math.min(340, Math.max(210, w * 0.26));
-          drawCassette(padX, topY, leftW, deckH * 0.85);
-          drawCharacters(padX, topY + deckH * 0.85 + 12, leftW, Math.max(92, h - topY - bottomPad - deckH * 0.85 - 12), palette);
-          eqX = padX + leftW + 16;
-          eqW = Math.max(120, w - eqX - padX);
+      for (let i = 0; i < state.bands; i++) {
+        const t = targets[i] || 0;
+        const cur = state.levels[i] || 0;
+        state.levels[i] = cur + (t - cur) * (t > cur ? ATTACK_RATE : DECAY_RATE);
+
+        if (i < half) sumL += state.levels[i];
+        else sumR += state.levels[i];
+
+        if (state.levels[i] >= state.peaks[i]) {
+          state.peaks[i] = state.levels[i];
+          state.peakHold[i] = PEAK_HOLD_FRAMES;
+        } else if (state.peakHold[i] > 0) {
+          state.peakHold[i]--;
         } else {
-          const halfW = Math.max(90, (w - padX * 2 - 12) * 0.42);
-          drawCassette(padX, topY, halfW, deckH);
-          drawCharacters(padX + halfW + 12, topY, Math.max(90, w - padX * 2 - halfW - 12), deckH, palette);
-          eqY = topY + deckH + 14;
-          eqH = Math.max(120, h - eqY - bottomPad);
+          state.peaks[i] = Math.max(0, state.peaks[i] - PEAK_FALL_RATE);
         }
 
-        ctx.fillStyle = "rgba(10, 16, 28, 0.85)";
-        ctx.strokeStyle = state.showBorder ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.08)";
-        ctx.lineWidth = state.showBorder ? 3 : 1;
-        roundRect(ctx, eqX - 8, eqY - 8, eqW + 16, eqH + 16, 18);
-        ctx.fill(); ctx.stroke();
+        const activeRows = Math.round(state.levels[i] * rows);
+        const peakRow = Math.min(rows - 1, Math.floor(state.peaks[i] * rows));
+        const x = i * (colW + gapX);
 
-        const rows = 14;
-        const gapX = Math.max(5, eqW * 0.014);
-        const barW = Math.max(4, (eqW - gapX * (state.bands - 1)) / state.bands);
-        const gapY = Math.max(3, eqH * 0.012);
-        const segH = Math.max(4, (eqH - gapY * (rows - 1)) / rows);
-
-        for (let i = 0; i < state.bands; i++) {
-          const target = targets[i] || 0;
-          const current = state.levels[i] || 0;
-          state.levels[i] = current + (target - current) * (target > current ? ATTACK_RATE : DECAY_RATE);
-          if (state.levels[i] >= state.peaks[i]) {
-            state.peaks[i] = state.levels[i]; state.peakHold[i] = PEAK_HOLD_FRAMES;
-          } else if (state.peakHold[i] > 0) {
-            state.peakHold[i]--;
+        for (let r = 0; r < rows; r++) {
+          const y = h - (r + 1) * rowH - r * gapY;
+          if (r < activeRows) {
+            const isHigh = r >= 7;
+            const isMid = r >= 4 && r < 7;
+            const baseCol = isHigh ? pal.high : isMid ? pal.mid : pal.low;
+            const topCol = isHigh ? pal.highTop : isMid ? pal.midTop : pal.lowTop;
+            const grad = ctx.createLinearGradient(x, y, x, y + rowH);
+            grad.addColorStop(0, topCol);
+            grad.addColorStop(0.28, baseCol);
+            grad.addColorStop(1, baseCol);
+            ctx.fillStyle = grad;
+            roundRect(ctx, x, y, colW, rowH, rad);
+            ctx.fill();
+            ctx.strokeStyle = "#080d14";
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
           } else {
-            state.peaks[i] = Math.max(0, state.peaks[i] - PEAK_FALL_RATE);
-          }
-          const activeRows = Math.round(state.levels[i] * rows);
-          const x = eqX + i * (barW + gapX);
-          for (let r = 0; r < rows; r++) {
-            const y = eqY + eqH - (r + 1) * segH - r * gapY;
-            const ratio = r / (rows - 1);
-            ctx.fillStyle = r < activeRows ? (ratio > 0.72 ? palette.high : ratio > 0.42 ? palette.mid : palette.low) : "rgba(255,255,255,0.06)";
-            roundRect(ctx, x, y, barW, segH, 3); ctx.fill();
+            ctx.fillStyle = "#18212e";
+            roundRect(ctx, x, y, colW, rowH, rad);
+            ctx.fill();
+            ctx.strokeStyle = "#0a0f16";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
           }
         }
-        ctx.restore();
-      } catch (err) {
-        statusBadge.textContent = "ERR: " + (err && err.message ? err.message.slice(0, 28) : "DRAW");
+
+        // 黄色い丸のピークホールド
+        if (state.peaks[i] > 0.04) {
+          const py = h - (peakRow + 1) * rowH - peakRow * gapY - 6;
+          const pr = Math.max(3.5, Math.min(5.5, colW * 0.1));
+          ctx.beginPath();
+          ctx.arc(x + colW / 2, Math.max(pr + 2, py), pr, 0, Math.PI * 2);
+          ctx.fillStyle = pal.peak;
+          ctx.fill();
+          ctx.strokeStyle = "#080d14";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
       }
+
+      // L / R メーター更新
+      const avgL = Math.round((sumL / half) * 16);
+      const avgR = Math.round((sumR / Math.max(1, state.bands - half)) * 16);
+      for (let i = 0; i < 16; i++) {
+        segsL[i].style.background = i < avgL ? (i > 11 ? pal.high : i > 6 ? pal.mid : pal.low) : "#1c2635";
+        segsR[i].style.background = i < avgR ? (i > 11 ? pal.high : i > 6 ? pal.mid : pal.low) : "#1c2635";
+      }
+
+      ctx.restore();
       requestAnimationFrame(draw);
     }
 
-    canvas.addEventListener("click", () => { backdrop.classList.add("open"); hudTop.classList.add("hidden"); });
-    document.getElementById("btnCloseSheet").addEventListener("click", () => { backdrop.classList.remove("open"); hudTop.classList.remove("hidden"); });
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) { backdrop.classList.remove("open"); hudTop.classList.remove("hidden"); } });
-    document.getElementById("btnDemo").addEventListener("click", () => { if (audioEl) audioEl.pause(); state.mode = "demo"; statusBadge.textContent = "DEMO MODE · SLOW"; setActiveModeButton("btnDemo"); });
+    // UIイベント
+    const openSheet = () => backdrop.classList.add("open");
+    const closeSheet = () => backdrop.classList.remove("open");
+    document.getElementById("eqPanel").addEventListener("click", openSheet);
+    document.getElementById("cassetteBox").addEventListener("click", openSheet);
+    document.getElementById("modePill").addEventListener("click", openSheet);
+    document.getElementById("btnCloseSheet").addEventListener("click", closeSheet);
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeSheet(); });
+
+    document.getElementById("btnDemo").addEventListener("click", () => {
+      if (audioEl) audioEl.pause();
+      state.mode = "demo";
+      statusText.textContent = "DEMO";
+      modeDot.style.background = "#2dd4bf";
+      modeDot.style.boxShadow = "0 0 8px #2dd4bf";
+      setActiveModeButton("btnDemo");
+    });
     document.getElementById("btnMic").addEventListener("click", startMic);
     const fileInput = document.getElementById("audioFileInput");
     document.getElementById("btnFile").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => startFile(e.target.files[0]));
-    document.getElementById("btnFullscreen").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (_) {} });
-    document.getElementById("btnWakeLock").addEventListener("click", async (e) => { try { if (!wakeLock && "wakeLock" in navigator) { wakeLock = await navigator.wakeLock.request("screen"); e.target.classList.add("active"); } else if (wakeLock) { await wakeLock.release(); wakeLock = null; e.target.classList.remove("active"); } } catch (_) {} });
-    document.getElementById("btnBorder").addEventListener("click", (e) => { state.showBorder = !state.showBorder; e.target.textContent = state.showBorder ? "枠: ON" : "枠: OFF"; });
-    document.getElementById("sensSlider").addEventListener("input", (e) => { state.sensitivity = parseFloat(e.target.value); document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`; });
-    document.getElementById("brightSlider").addEventListener("input", (e) => { state.brightness = parseFloat(e.target.value); document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`; });
-    document.querySelectorAll(".band-btn").forEach((btn) => { btn.addEventListener("click", () => { document.querySelectorAll(".band-btn").forEach((b) => b.classList.remove("active")); btn.classList.add("active"); state.bands = parseInt(btn.dataset.bands, 10); }); });
-    document.getElementById("btnPalette").addEventListener("click", (e) => { state.paletteIndex = (state.paletteIndex + 1) % palettes.length; e.target.textContent = `色: ${palettes[state.paletteIndex].name}`; });
+
+    document.getElementById("btnFullscreen").addEventListener("click", async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch (_) {}
+    });
+
+    const toggleWakeLock = async () => {
+      try {
+        if (!wakeLock && "wakeLock" in navigator) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeText.textContent = "常時点灯: ON";
+          document.getElementById("btnWakeLock").classList.add("active");
+        } else if (wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+          wakeText.textContent = "常時点灯: OFF";
+          document.getElementById("btnWakeLock").classList.remove("active");
+        }
+      } catch (_) {}
+    };
+    document.getElementById("btnWakeLock").addEventListener("click", toggleWakeLock);
+    wakeText.addEventListener("click", toggleWakeLock);
+
+    document.getElementById("sensSlider").addEventListener("input", (e) => {
+      state.sensitivity = parseFloat(e.target.value);
+      document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`;
+    });
+    document.getElementById("brightSlider").addEventListener("input", (e) => {
+      state.brightness = parseFloat(e.target.value);
+      document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`;
+    });
+
+    document.querySelectorAll(".band-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".band-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.bands = parseInt(btn.dataset.bands, 10);
+        bandLabel.textContent = `${state.bands}-BAND`;
+      });
+    });
+
+    const cyclePalette = () => {
+      state.paletteIndex = (state.paletteIndex + 1) % palettes.length;
+      const name = palettes[state.paletteIndex].name;
+      document.getElementById("btnPalette").textContent = `色: ${name}`;
+      paletteText.textContent = name;
+    };
+    document.getElementById("btnPalette").addEventListener("click", cyclePalette);
+    paletteText.addEventListener("click", cyclePalette);
 
     requestAnimationFrame(draw);
   </script>
