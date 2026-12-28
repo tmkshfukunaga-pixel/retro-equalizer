@@ -125,19 +125,22 @@
       animation: spin 4s linear infinite;
     }
 
-    /* キャラ表示エリア */
+    /* キャラ表示エリア（カセットと同じ幅に調整） */
     .char-area {
       display: flex; flex-direction: column; align-items: center;
       gap: 10px;
       margin-top: auto;
       margin-bottom: 10px;
+      width: 100%;
     }
     .char-frame {
-      width: min(100%, 205px);
+      width: 100%;
+      max-width: 240px; /* カセットSVGと同じ最大幅 */
       aspect-ratio: 1 / 1;
       display: flex; align-items: center; justify-content: center;
       cursor: pointer;
       position: relative;
+      padding: 0 12px; /* カセットボックスのpaddingと合わせる */
     }
     .char-frame img {
       width: 100%; height: 100%;
@@ -240,8 +243,8 @@
         flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px;
       }
       .cassette-box { flex: 1; max-width: 180px; padding: 8px; }
-      .char-area { margin: 0; gap: 6px; }
-      .char-frame { width: 100px; }
+      .char-area { margin: 0; gap: 6px; width: auto; }
+      .char-frame { width: 100px; padding: 0; }
       .meter-section { display: none; }
     }
   </style>
@@ -443,18 +446,22 @@
 
     const ATTACK_RATE = 0.09, DECAY_RATE = 0.032, PEAK_FALL_RATE = 0.011, PEAK_HOLD_FRAMES = 32;
     let audioCtx = null, analyser = null, freqData = null, sourceNode = null, audioEl = null, wakeLock = null;
+    let lastW = 0, lastH = 0;
 
-    function resize() {
-      const rect = canvas.parentElement.getBoundingClientRect();
+    function syncCanvasSize() {
+      const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(100, rect.width - 28);
-      const h = Math.max(100, rect.height - 28);
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = Math.floor(rect.width);
+      const h = Math.floor(rect.height);
+      if (w > 0 && h > 0 && (w !== lastW || h !== lastH)) {
+        lastW = w; lastH = h;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      return { w, h };
     }
-    window.addEventListener("resize", resize);
-    setTimeout(resize, 0);
+    window.addEventListener("resize", syncCanvasSize);
 
     function ensureAudioContext() {
       if (!audioCtx) {
@@ -545,99 +552,104 @@
     }
 
     function draw() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = canvas.width / dpr;
-      const h = canvas.height / dpr;
-      if (w < 10 || h < 10) { requestAnimationFrame(draw); return; }
-
-      const pal = palettes[state.paletteIndex] || palettes[0];
-      const targets = sampleTargets();
-
-      ctx.clearRect(0, 0, w, h);
-      ctx.save();
-      ctx.globalAlpha = state.brightness;
-
-      const rows = 12;
-      const gapX = Math.max(8, w * 0.022);
-      const gapY = Math.max(7, h * 0.018);
-      const colW = (w - gapX * (state.bands - 1)) / state.bands;
-      const rowH = (h - gapY * (rows - 1)) / rows;
-      const rad = Math.min(10, Math.min(colW, rowH) * 0.25);
-
-      let sumL = 0, sumR = 0;
-      const half = Math.max(1, Math.floor(state.bands / 2));
-
-      for (let i = 0; i < state.bands; i++) {
-        const t = targets[i] || 0;
-        const cur = state.levels[i] || 0;
-        state.levels[i] = cur + (t - cur) * (t > cur ? ATTACK_RATE : DECAY_RATE);
-
-        if (i < half) sumL += state.levels[i];
-        else sumR += state.levels[i];
-
-        if (state.levels[i] >= state.peaks[i]) {
-          state.peaks[i] = state.levels[i];
-          state.peakHold[i] = PEAK_HOLD_FRAMES;
-        } else if (state.peakHold[i] > 0) {
-          state.peakHold[i]--;
-        } else {
-          state.peaks[i] = Math.max(0, state.peaks[i] - PEAK_FALL_RATE);
+      try {
+        const { w, h } = syncCanvasSize();
+        if (w < 10 || h < 10) {
+          requestAnimationFrame(draw);
+          return;
         }
 
-        const activeRows = Math.round(state.levels[i] * rows);
-        const peakRow = Math.min(rows - 1, Math.floor(state.peaks[i] * rows));
-        const x = i * (colW + gapX);
+        const pal = palettes[state.paletteIndex] || palettes[0];
+        const targets = sampleTargets();
 
-        for (let r = 0; r < rows; r++) {
-          const y = h - (r + 1) * rowH - r * gapY;
-          if (r < activeRows) {
-            const isHigh = r >= 7;
-            const isMid = r >= 4 && r < 7;
-            const baseCol = isHigh ? pal.high : isMid ? pal.mid : pal.low;
-            const topCol = isHigh ? pal.highTop : isMid ? pal.midTop : pal.lowTop;
-            const grad = ctx.createLinearGradient(x, y, x, y + rowH);
-            grad.addColorStop(0, topCol);
-            grad.addColorStop(0.28, baseCol);
-            grad.addColorStop(1, baseCol);
-            ctx.fillStyle = grad;
-            roundRect(ctx, x, y, colW, rowH, rad);
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.globalAlpha = state.brightness;
+
+        const rows = 12;
+        const gapX = Math.max(8, w * 0.022);
+        const gapY = Math.max(7, h * 0.018);
+        const colW = (w - gapX * (state.bands - 1)) / state.bands;
+        const rowH = (h - gapY * (rows - 1)) / rows;
+        const rad = Math.min(10, Math.min(colW, rowH) * 0.25);
+
+        let sumL = 0, sumR = 0;
+        const half = Math.max(1, Math.floor(state.bands / 2));
+
+        for (let i = 0; i < state.bands; i++) {
+          const t = targets[i] || 0;
+          const cur = state.levels[i] || 0;
+          state.levels[i] = cur + (t - cur) * (t > cur ? ATTACK_RATE : DECAY_RATE);
+
+          if (i < half) sumL += state.levels[i];
+          else sumR += state.levels[i];
+
+          if (state.levels[i] >= state.peaks[i]) {
+            state.peaks[i] = state.levels[i];
+            state.peakHold[i] = PEAK_HOLD_FRAMES;
+          } else if (state.peakHold[i] > 0) {
+            state.peakHold[i]--;
+          } else {
+            state.peaks[i] = Math.max(0, state.peaks[i] - PEAK_FALL_RATE);
+          }
+
+          const activeRows = Math.round(state.levels[i] * rows);
+          const peakRow = Math.min(rows - 1, Math.floor(state.peaks[i] * rows));
+          const x = i * (colW + gapX);
+
+          for (let r = 0; r < rows; r++) {
+            const y = h - (r + 1) * rowH - r * gapY;
+            if (r < activeRows) {
+              const isHigh = r >= 7;
+              const isMid = r >= 4 && r < 7;
+              const baseCol = isHigh ? pal.high : isMid ? pal.mid : pal.low;
+              const topCol = isHigh ? pal.highTop : isMid ? pal.midTop : pal.lowTop;
+              const grad = ctx.createLinearGradient(x, y, x, y + rowH);
+              grad.addColorStop(0, topCol);
+              grad.addColorStop(0.28, baseCol);
+              grad.addColorStop(1, baseCol);
+              ctx.fillStyle = grad;
+              roundRect(ctx, x, y, colW, rowH, rad);
+              ctx.fill();
+              ctx.strokeStyle = "#080d14";
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = "#18212e";
+              roundRect(ctx, x, y, colW, rowH, rad);
+              ctx.fill();
+              ctx.strokeStyle = "#0a0f16";
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+          }
+
+          // 黄色い丸のピークホールド
+          if (state.peaks[i] > 0.04) {
+            const py = h - (peakRow + 1) * rowH - peakRow * gapY - 6;
+            const pr = Math.max(3.5, Math.min(5.5, colW * 0.1));
+            ctx.beginPath();
+            ctx.arc(x + colW / 2, Math.max(pr + 2, py), pr, 0, Math.PI * 2);
+            ctx.fillStyle = pal.peak;
             ctx.fill();
             ctx.strokeStyle = "#080d14";
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-          } else {
-            ctx.fillStyle = "#18212e";
-            roundRect(ctx, x, y, colW, rowH, rad);
-            ctx.fill();
-            ctx.strokeStyle = "#0a0f16";
             ctx.lineWidth = 1.5;
             ctx.stroke();
           }
         }
 
-        // 黄色い丸のピークホールド
-        if (state.peaks[i] > 0.04) {
-          const py = h - (peakRow + 1) * rowH - peakRow * gapY - 6;
-          const pr = Math.max(3.5, Math.min(5.5, colW * 0.1));
-          ctx.beginPath();
-          ctx.arc(x + colW / 2, Math.max(pr + 2, py), pr, 0, Math.PI * 2);
-          ctx.fillStyle = pal.peak;
-          ctx.fill();
-          ctx.strokeStyle = "#080d14";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
+        // L / R メーター更新
+        const avgL = Math.round((sumL / half) * 16);
+        const avgR = Math.round((sumR / Math.max(1, state.bands - half)) * 16);
+        for (let i = 0; i < 16; i++) {
+          segsL[i].style.background = i < avgL ? (i > 11 ? pal.high : i > 6 ? pal.mid : pal.low) : "#1c2635";
+          segsR[i].style.background = i < avgR ? (i > 11 ? pal.high : i > 6 ? pal.mid : pal.low) : "#1c2635";
         }
-      }
 
-      // L / R メーター更新
-      const avgL = Math.round((sumL / half) * 16);
-      const avgR = Math.round((sumR / Math.max(1, state.bands - half)) * 16);
-      for (let i = 0; i < 16; i++) {
-        segsL[i].style.background = i < avgL ? (i > 11 ? pal.high : i > 6 ? pal.mid : pal.low) : "#1c2635";
-        segsR[i].style.background = i < avgR ? (i > 11 ? pal.high : i > 6 ? pal.mid : pal.low) : "#1c2635";
+        ctx.restore();
+      } catch (e) {
+        console.error(e);
       }
-
-      ctx.restore();
       requestAnimationFrame(draw);
     }
 
@@ -689,7 +701,11 @@
 
     document.getElementById("sensSlider").addEventListener("input", (e) => {
       state.sensitivity = parseFloat(e.target.value);
-      document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`; }); document.getElementById("brightSlider").addEventListener("input", (e) => { state.brightness = parseFloat(e.target.value); document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`;
+      document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`;
+    });
+    document.getElementById("brightSlider").addEventListener("input", (e) => {
+      state.brightness = parseFloat(e.target.value);
+      document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`;
     });
 
     document.querySelectorAll(".band-btn").forEach((btn) => {
@@ -697,7 +713,14 @@
         document.querySelectorAll(".band-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.bands = parseInt(btn.dataset.bands, 10);
-        bandLabel.textContent = `${state.bands}-BAND`; }); });  const cyclePalette = () => { state.paletteIndex = (state.paletteIndex + 1) \% palettes.length; const name = palettes[state.paletteIndex].name; document.getElementById("btnPalette").textContent = `色: ${name}`;
+        bandLabel.textContent = `${state.bands}-BAND`;
+      });
+    });
+
+    const cyclePalette = () => {
+      state.paletteIndex = (state.paletteIndex + 1) % palettes.length;
+      const name = palettes[state.paletteIndex].name;
+      document.getElementById("btnPalette").textContent = `色: ${name}`;
       paletteText.textContent = name;
     };
     document.getElementById("btnPalette").addEventListener("click", cyclePalette);
