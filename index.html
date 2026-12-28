@@ -391,14 +391,24 @@
       charImg.src = charFiles[charIndex];
       charDots.forEach((d, i) => d.classList.toggle("active", i === charIndex));
     }
+
+    // 5秒ごとにキャラクターを自動切り替え
+    let charTimer = setInterval(() => setChar(charIndex + 1), 5000);
+    function resetCharTimer() {
+      clearInterval(charTimer);
+      charTimer = setInterval(() => setChar(charIndex + 1), 5000);
+    }
+
     document.getElementById("charFrame").addEventListener("click", (e) => {
       e.stopPropagation();
       setChar(charIndex + 1);
+      resetCharTimer();
     });
     charDots.forEach((dot) => {
       dot.addEventListener("click", (e) => {
         e.stopPropagation();
         setChar(parseInt(dot.dataset.idx, 10));
+        resetCharTimer();
       });
     });
 
@@ -679,11 +689,7 @@
 
     document.getElementById("sensSlider").addEventListener("input", (e) => {
       state.sensitivity = parseFloat(e.target.value);
-      document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`;
-    });
-    document.getElementById("brightSlider").addEventListener("input", (e) => {
-      state.brightness = parseFloat(e.target.value);
-      document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`;
+      document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`; }); document.getElementById("brightSlider").addEventListener("input", (e) => { state.brightness = parseFloat(e.target.value); document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`;
     });
 
     document.querySelectorAll(".band-btn").forEach((btn) => {
@@ -691,14 +697,7 @@
         document.querySelectorAll(".band-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.bands = parseInt(btn.dataset.bands, 10);
-        bandLabel.textContent = `${state.bands}-BAND`;
-      });
-    });
-
-    const cyclePalette = () => {
-      state.paletteIndex = (state.paletteIndex + 1) % palettes.length;
-      const name = palettes[state.paletteIndex].name;
-      document.getElementById("btnPalette").textContent = `色: ${name}`;
+        bandLabel.textContent = `${state.bands}-BAND`; }); });  const cyclePalette = () => { state.paletteIndex = (state.paletteIndex + 1) \% palettes.length; const name = palettes[state.paletteIndex].name; document.getElementById("btnPalette").textContent = `色: ${name}`;
       paletteText.textContent = name;
     };
     document.getElementById("btnPalette").addEventListener("click", cyclePalette);
