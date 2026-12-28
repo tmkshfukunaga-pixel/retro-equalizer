@@ -373,3 +373,40 @@
             state.peakHold[i]--;
           } else {
             state.peaks[i] = Math.max(0, state.peaks[i] - PEAK_FALL_RATE);
+          }
+          const activeRows = Math.round(state.levels[i] * rows);
+          const x = eqX + i * (barW + gapX);
+          for (let r = 0; r < rows; r++) {
+            const y = eqY + eqH - (r + 1) * segH - r * gapY;
+            const ratio = r / (rows - 1);
+            ctx.fillStyle = r < activeRows ? (ratio > 0.72 ? palette.high : ratio > 0.42 ? palette.mid : palette.low) : "rgba(255,255,255,0.06)";
+            roundRect(ctx, x, y, barW, segH, 3); ctx.fill();
+          }
+        }
+        ctx.restore();
+      } catch (err) {
+        statusBadge.textContent = "ERR: " + (err && err.message ? err.message.slice(0, 28) : "DRAW");
+      }
+      requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener("click", () => { backdrop.classList.add("open"); hudTop.classList.add("hidden"); });
+    document.getElementById("btnCloseSheet").addEventListener("click", () => { backdrop.classList.remove("open"); hudTop.classList.remove("hidden"); });
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) { backdrop.classList.remove("open"); hudTop.classList.remove("hidden"); } });
+    document.getElementById("btnDemo").addEventListener("click", () => { if (audioEl) audioEl.pause(); state.mode = "demo"; statusBadge.textContent = "DEMO MODE · SLOW"; setActiveModeButton("btnDemo"); });
+    document.getElementById("btnMic").addEventListener("click", startMic);
+    const fileInput = document.getElementById("audioFileInput");
+    document.getElementById("btnFile").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => startFile(e.target.files[0]));
+    document.getElementById("btnFullscreen").addEventListener("click", async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch (_) {} });
+    document.getElementById("btnWakeLock").addEventListener("click", async (e) => { try { if (!wakeLock && "wakeLock" in navigator) { wakeLock = await navigator.wakeLock.request("screen"); e.target.classList.add("active"); } else if (wakeLock) { await wakeLock.release(); wakeLock = null; e.target.classList.remove("active"); } } catch (_) {} });
+    document.getElementById("btnBorder").addEventListener("click", (e) => { state.showBorder = !state.showBorder; e.target.textContent = state.showBorder ? "枠: ON" : "枠: OFF"; });
+    document.getElementById("sensSlider").addEventListener("input", (e) => { state.sensitivity = parseFloat(e.target.value); document.getElementById("sensVal").textContent = `${state.sensitivity.toFixed(1)}x`; });
+    document.getElementById("brightSlider").addEventListener("input", (e) => { state.brightness = parseFloat(e.target.value); document.getElementById("brightVal").textContent = `${Math.round(state.brightness * 100)}%`; });
+    document.querySelectorAll(".band-btn").forEach((btn) => { btn.addEventListener("click", () => { document.querySelectorAll(".band-btn").forEach((b) => b.classList.remove("active")); btn.classList.add("active"); state.bands = parseInt(btn.dataset.bands, 10); }); });
+    document.getElementById("btnPalette").addEventListener("click", (e) => { state.paletteIndex = (state.paletteIndex + 1) % palettes.length; e.target.textContent = `色: ${palettes[state.paletteIndex].name}`; });
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
